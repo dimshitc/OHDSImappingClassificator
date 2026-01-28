@@ -39,7 +39,6 @@ You MUST REMOVE (delete them, do not restate):
 for example 'insomnia not due to a substance or known physiological condition' -> 'Non-organic insomnia',
 'Sexual dysfunction not due to a substance or known physiological condition -> 'Non-organic (psychogenic) sexual dysfunction'
 
-
 You MUST KEEP meaningful clinical information:
 - body site (except 'other parts of')
 - laterality, severity, stage/grade, acuity (acute/chronic), etiology/cause

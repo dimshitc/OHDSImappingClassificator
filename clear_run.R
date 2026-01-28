@@ -1,27 +1,27 @@
 #get source table
 library(dplyr)
 
-codes <- c(
-  "I08.1","I08.2","I08.3","I09.81",
-  "I12","I12.0","I12.9",
-  "I13.0","I13.1","I13.10","I13.11","I13.2",
-  "I21.09","I21.19","I21.21","I21.29","I21.A","I21.B",
-  "I22","I22.0","I22.1","I22.9",
-  "I24.1","I24.81",
-  "I25.1","I25.11","I25.4",
-  "I25.810","I25.811","I25.812"
-)
-
-names <-c ('hypertensive heart and chronic kidney disease without heart failure',
-           'st elevation stemi myocardial infarction of other sites',
-           'st elevation stemi myocardial infarction involving other sites',
-           'other type of myocardial infarction',
-           'myocardial infarction type 2',
-           'atherosclerotic heart disease of native coronary artery with unspecified angina pectoris',
-           'atherosclerosis of coronary artery bypass graft s without angina pectoris',
-           'chronic coronary microvascular dysfunction',
-           'pulmonary embolism without acute cor pulmonale'
-)
+# codes <- c(
+#   "I08.1","I08.2","I08.3","I09.81",
+#   "I12","I12.0","I12.9",
+#   "I13.0","I13.1","I13.10","I13.11","I13.2",
+#   "I21.09","I21.19","I21.21","I21.29","I21.A","I21.B",
+#   "I22","I22.0","I22.1","I22.9",
+#   "I24.1","I24.81",
+#   "I25.1","I25.11","I25.4",
+#   "I25.810","I25.811","I25.812"
+# )
+#
+# names <-c ('hypertensive heart and chronic kidney disease without heart failure',
+#            'st elevation stemi myocardial infarction of other sites',
+#            'st elevation stemi myocardial infarction involving other sites',
+#            'other type of myocardial infarction',
+#            'myocardial infarction type 2',
+#            'atherosclerotic heart disease of native coronary artery with unspecified angina pectoris',
+#            'atherosclerosis of coronary artery bypass graft s without angina pectoris',
+#            'chronic coronary microvascular dysfunction',
+#            'pulmonary embolism without acute cor pulmonale'
+# )
 
 #mapping02 <- mapping %>%  filter(concept_code =="I83.813")
 
@@ -251,5 +251,5 @@ results$total_cost
 View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")])
 View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome")])
 
-write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingFrand200.csv', row.names = FALSE)
-#write.csv(mappingInc[, c("concept_code", "source_norm", "target_norm", "outcome")], 'mappingItailInc200.csv', row.names = FALSE)
+write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingG_Cons_rand200.csv', row.names = FALSE)
+write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mapping_G_rand200.csv', row.names = FALSE)
