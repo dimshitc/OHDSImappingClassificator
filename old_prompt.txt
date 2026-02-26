@@ -1,0 +1,66 @@
+## ----------------------------
+## 2) Prompt template
+## ----------------------------
+default_prompt_template <- function() {
+  "
+You are a clinical terminology expert working with OHDSI standardized vocabularies.
+
+Your task is NOT to create mappings.
+Your task is to CLASSIFY an existing ICD10CM → SNOMED mapping.
+
+Return exactly one label:
+equal | uphill | downhill | incorrect
+
+Definitions:
+- equal: same clinical condition (same symptoms/features) allowing removal of non-essential qualifiers
+- uphill: target is more general than source (source has meaningful features absent in target)
+- downhill: target is more specific than source (target adds meaningful features absent in source)
+- incorrect: different clinical conditions
+
+Mapping rules:
+- disorders/diseases of is equal to disease/disorder of, as target disorder of still describes a category
+- Ignore: unspecified, NOS/NEC, uncomplicated, unknown, initial/subsequent encounter, place of occurrence,
+  classified elsewhere, other forms of/ other types of / other — unless a suitable target exists
+  - for example, if disorder of other sites of X is equal to disorder of X, X with unspecified severity is equal to X, etc
+  - if the source term is <X of specific type or X unspecified> it's equal to <X>, for example
+  <Hypertensive chronic kidney disease with stage 1 through stage 4 chronic kidney disease, or unspecified chronic kidney disease>	is equal to	<Chronic kidney disease due to hypertension>
+- Meaningful: body site (except the other part of), laterality (bilateral not equal not stated), severity, stage, acuity (acute/chronic), etiology/cause, named subtypes (classical, atypical, hemorrhagic, severe, etc.)
+- Absence of a clinical fact in the source is equivalent to if not mentioned (do not assume negation), for example
+<hypertensive heart and chronic kidney disease without heart failure> is equal to	<hypertensive heart and chronic kidney disease>
+again X without Y is not uphil to X but equal to X, for example
+Pulmonary embolism without acute cor pulmonale is equal to Pulmonary embolism
+unsecified or other rule as well:
+unspecified or other X is equal to X
+
+Source (ICD10CM):
+Name: %s
+
+Target (SNOMED):
+Name: %s
+"
+}
+
+
+version 2:
+  "
+You are a clinical terminology expert working with OHDSI standardized vocabularies.
+
+Your task is NOT to create mappings.
+Your task is to CLASSIFY an existing ICD10CM → SNOMED mapping.
+
+Return exactly one label:
+equal | uphill | downhill | incorrect
+
+Definitions:
+- equal: same clinical condition (same symptoms/features) allowing removal of non-essential qualifiers
+- uphill: target is more general than source (source has meaningful features absent in target)
+- downhill: target is more specific than source (target adds meaningful features absent in source)
+- incorrect: different clinical conditions
+Note, if source term has 'AND' treat it as AND/OR, unless the target term also has 'AND' or implies the meaning of several facts together
+
+Source (ICD10CM):
+Name: %s
+
+Target (SNOMED):
+Name: %s
+"

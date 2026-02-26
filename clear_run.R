@@ -82,21 +82,6 @@ Definitions:
 - downhill: target is more specific than source (target adds meaningful features absent in source)
 - incorrect: different clinical conditions
 
-Mapping rules:
-- disorders/diseases of is equal to disease/disorder of, as target disorder of still describes a category
-- Ignore: unspecified, NOS/NEC, uncomplicated, unknown, initial/subsequent encounter, place of occurrence,
-  classified elsewhere, other forms of/ other types of / other — unless a suitable target exists
-  - for example, if disorder of other sites of X is equal to disorder of X, X with unspecified severity is equal to X, etc
-  - if the source term is <X of specific type or X unspecified> it's equal to <X>, for example
-  <Hypertensive chronic kidney disease with stage 1 through stage 4 chronic kidney disease, or unspecified chronic kidney disease>	is equal to	<Chronic kidney disease due to hypertension>
-- Meaningful: body site (except the other part of), laterality (bilateral not equal not stated), severity, stage, acuity (acute/chronic), etiology/cause, named subtypes (classical, atypical, hemorrhagic, severe, etc.)
-- Absence of a clinical fact in the source is equivalent to if not mentioned (do not assume negation), for example
-<hypertensive heart and chronic kidney disease without heart failure> is equal to	<hypertensive heart and chronic kidney disease>
-again X without Y is not uphil to X but equal to X, for example
-Pulmonary embolism without acute cor pulmonale is equal to Pulmonary embolism
-unsecified or other rule as well:
-unspecified or other X is equal to X
-
 Source (ICD10CM):
 Name: %s
 
@@ -251,5 +236,5 @@ results$total_cost
 View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")])
 View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome")])
 
-write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingG_Cons_rand200.csv', row.names = FALSE)
-write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mapping_G_rand200.csv', row.names = FALSE)
+write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingI_Cons_rand200.csv', row.names = FALSE)
+write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mapping_I_rand200.csv', row.names = FALSE)

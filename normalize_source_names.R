@@ -12,7 +12,7 @@ needs_norm_pattern <- function(x) {
   x[is.na(x)] <- ""
   # simple + reliable (edit terms if needed)
   grepl(
-    "\\bunspecified\\b|\\bother\\b|\\bnonspecific\\b|\\buncomplicated\\b|\\bwithout\\b|not otherwise specified|not elsewhere classified|not mentioned|unspecified site|other specified|other and unspecified|other forms of|other type",
+    "\\bunspecified\\b|\\bother\\b|\\bnonspecific\\b|\\buncomplicated\\b|\\bwithout\\b|not otherwise specified|not elsewhere classified|not mentioned|unspecified site|other specified|other and unspecified|other forms of|other type|disorders|diseases",
     x,
     ignore.case = TRUE,
     perl = TRUE
@@ -38,11 +38,16 @@ You MUST REMOVE (delete them, do not restate):
 - 'without X' (remove the whole 'without ...' part; keep only the main condition) but, if negation can be replaced by medical term, replace it,
 for example 'insomnia not due to a substance or known physiological condition' -> 'Non-organic insomnia',
 'Sexual dysfunction not due to a substance or known physiological condition -> 'Non-organic (psychogenic) sexual dysfunction'
+- disorders/diseases is equal to disease/disorder as target concept disorder also describes a category
+DO not turn 'or' into 'and', keep conditions after OR, if they are meaningful, for example
+'Myasthenia gravis or other myoneural disorder' is broader than just 'Myasthenia gravis', you need to turn it into 'Myasthenia gravis or myoneural disorder'
+'Other transient cerebral ischemic attacks or related syndromes' should be turned into 'Transient cerebral ischemic attacks or related syndromes'
 
 You MUST KEEP meaningful clinical information:
 - body site (except 'other parts of')
 - laterality, severity, stage/grade, acuity (acute/chronic), etiology/cause
 - named subtypes (classical, atypical, hemorrhagic, severe, etc.)
+
 
 Output requirements:
 - Return ONLY the normalized name (one line)
@@ -152,3 +157,25 @@ mapping02 <- mapping02 %>%
 attr(norm_df, "total_cost")
 
 #View(mapping02[, c("concept_code","orig_source_name","source_norm_final" )])
+
+#test result
+#library(dplyr)
+
+#res <-mapping02 %>%
+#  distinct(orig_source_name, source_norm_final)
+
+#test set of
+#mapping02<-head (mapping02_joined, 200)
+
+normNamesGH <-mapping02
+
+# library(dplyr)
+# library(stringr)
+#
+# testOR<-mapping02 %>%
+#   filter(
+#     str_detect(orig_source_name, regex("\\s*or\\s", ignore_case = TRUE)),
+#     str_detect(source_norm_final, regex("\\s*or\\s", ignore_case = TRUE))
+#   ) %>%
+#   select(orig_source_name, source_norm_final)
+
