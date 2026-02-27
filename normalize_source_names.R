@@ -35,6 +35,7 @@ You MUST REMOVE (delete them, do not restate):
 - unspecified site, of other sites, of other and unspecified parts
 - 'other parts of' (remove it)
 - 'other specific'
+- 'in diseases classified elsewhere'
 - 'without X' (remove the whole 'without ...' part; keep only the main condition) but, if negation can be replaced by medical term, replace it,
 for example 'insomnia not due to a substance or known physiological condition' -> 'Non-organic insomnia',
 'Sexual dysfunction not due to a substance or known physiological condition -> 'Non-organic (psychogenic) sexual dysfunction'
@@ -167,7 +168,7 @@ attr(norm_df, "total_cost")
 #test set of
 #mapping02<-head (mapping02_joined, 200)
 
-normNamesGH <-mapping02
+#normNamesGH <-mapping02
 
 # library(dplyr)
 # library(stringr)
