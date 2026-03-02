@@ -23,11 +23,14 @@ order by s.concept_code, if_concept_name desc, target_concept_name"  ) #concept 
 mapping01 <- mapping %>%
   filter(grepl("^(G|H)", concept_code))
 
+mapping02 <- mapping01
+
+
 
 #review all the codes of a given chapter
-mapping02 <- head (mapping01, 200) %>%
-  filter(
-    str_detect(orig_source_name, regex("\\s*or\\s", ignore_case = TRUE)))
+# mapping02 <- head (mapping01, 200) %>%
+#   filter(
+#     str_detect(orig_source_name, regex("\\s*or\\s", ignore_case = TRUE)))
 
 
 # #get random codes

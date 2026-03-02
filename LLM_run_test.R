@@ -132,7 +132,8 @@ Return exactly one label:
 equal | uphill | downhill | incorrect | up&downhill
 
 Definitions:
-- equal: same clinical condition (same symptoms/features) allowing removal of non-essential qualifiers and allowing formal ontological restructuring.
+- equal: same clinical condition (same symptoms/features) or if one concept is the only available subtype of another,
+for example 'Clonic hemifacial spasm' = 'hemifacial spasm', because all hemifacial spasms are clonic
 - uphill: target is more general than source (source has clinically meaningful features absent in target).
 - downhill: target is more specific than source (target adds clinically meaningful features absent in source).
 - up&downhill: source has clinically meaningful features absent in target AND target adds other clinically meaningful features absent in source
@@ -155,7 +156,7 @@ Important interpretation rules:
    heart attack = myocardial infarction
    Reordering words does not change meaning.
 
-4) Use incorrect ONLY when the conditions represent clinically different diseases.
+4) Use incorrect ONLY when the conditions represent clinically different diseases (different nosological forms).
 
 Decision process:
 - Same condition? → equal
@@ -364,12 +365,12 @@ mappingInc  <- results$mappingInc
 mappingNA <-results$mappingNA
 results$total_cost
 
-View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
+  View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
 View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome", "decision_method")])
 
 write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
-          "mappingGH_Cons.csv", row.names = FALSE)
+          "mappingGH_Consv2.csv", row.names = FALSE)
 write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
-          "mappingCDGH_Inc.csv", row.names = FALSE)
+          "mappingCDGH_Incv2.csv", row.names = FALSE)
 #write.csv(mappingNA[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
 #         "mappingCDnoLLM_NA.csv", row.names = FALSE)

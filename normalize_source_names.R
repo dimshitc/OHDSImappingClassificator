@@ -165,8 +165,8 @@ attr(norm_df, "total_cost")
 #res <-mapping02 %>%
 #  distinct(orig_source_name, source_norm_final)
 
-#test set of
-#mapping02<-head (mapping02_joined, 200)
+#reset mapping02
+mapping02<- (mapping02_joined)
 
 #normNamesGH <-mapping02
 
