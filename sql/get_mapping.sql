@@ -1,4 +1,4 @@
-use vocabulary.v20250827;
+nuse vocabulary.v20250827;
 
 drop table if exists  scratch.scratch_ddymshyt.i_chap_mapped
 ;

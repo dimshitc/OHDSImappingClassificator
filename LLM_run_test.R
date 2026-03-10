@@ -133,7 +133,8 @@ equal | uphill | downhill | incorrect | up&downhill
 
 Definitions:
 - equal: same clinical condition (same symptoms/features) or if one concept is the only available subtype of another,
-for example 'Clonic hemifacial spasm' = 'hemifacial spasm', because all hemifacial spasms are clonic
+for example 'Clonic hemifacial spasm' equal to 'hemifacial spasm', because all hemifacial spasms are clonic
+Chalcosis equal to Chalcosis of eye as Chalcosis is the eye condition by definition
 - uphill: target is more general than source (source has clinically meaningful features absent in target).
 - downhill: target is more specific than source (target adds clinically meaningful features absent in source).
 - up&downhill: source has clinically meaningful features absent in target AND target adds other clinically meaningful features absent in source
@@ -156,7 +157,13 @@ Important interpretation rules:
    heart attack = myocardial infarction
    Reordering words does not change meaning.
 
-4) Use incorrect ONLY when the conditions represent clinically different diseases (different nosological forms).
+4) meaningful clinical information:
+- nosological form
+- body site
+- laterality, severity, stage/grade, acuity (acute/chronic), etiology/cause
+- named subtypes (classical, atypical, hemorrhagic, severe, etc.)
+
+5) Use incorrect ONLY when the conditions represent clinically different diseases (different nosological forms).
 
 Decision process:
 - Same condition? → equal
