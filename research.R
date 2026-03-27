@@ -58,3 +58,30 @@ write.csv(dif3GF,
 
 #open the file
 shell.exec("dif3GH.csv")
+
+
+library(dplyr)
+
+C <- mappingCons   %>% select(concept_code,
+                                source_norm_final_C = source_norm_final,
+                                target_concept_name_C = target_concept_name,
+                                outcome_C = outcome)
+
+A <- mappingConsGHv1 %>% select(concept_code,
+                                source_norm_final_A = source_norm_final,
+                                target_concept_name_A = target_concept_name,
+                                outcome_A = outcome)
+
+B <- mappingConsGHv2 %>% select(concept_code,
+                                source_norm_final_B = source_norm_final,
+                                target_concept_name_B = target_concept_name,
+                                outcome_B = outcome)
+
+library(sqldf)
+
+dif3GF <- sqldf("
+select a.concept_code, a.source_norm_final, a.target_concept_name, a.outcome, b.outcome, c.outcome
+from mappingConsGHv1 A, mappingConsGHv2 B, mappingCons C
+where a.concept_code = b.concept_code and a.concept_code = c.concept_code
+and a.outcome != b.outcome or a.outcome != c.outcome or b.outcome !=c.outcome
+")

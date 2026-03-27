@@ -342,12 +342,12 @@ mappingInc  <- results$mappingInc
 mappingNA <-results$mappingNA
 results$total_cost
 
-View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
-View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome", "decision_method")])
+View(mappingCons[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
+View(mappingInc[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
 
-write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
+write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
           "mappingGH_Cons.csv", row.names = FALSE)
-write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
+write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
           "mappingCDGH_Inc.csv", row.names = FALSE)
-#write.csv(mappingNA[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
+#write.csv(mappingNA[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
  #         "mappingCDnoLLM_NA.csv", row.names = FALSE)

@@ -233,8 +233,8 @@ results$total_cost
 #still something wrong with negation
 
 
-View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")])
-View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome")])
+View(mappingCons[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome")])
+View(mappingInc[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome")])
 
-write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingI_Cons_rand200.csv', row.names = FALSE)
-write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome")], 'mapping_I_rand200.csv', row.names = FALSE)
+write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome")], 'mappingI_Cons_rand200.csv', row.names = FALSE)
+write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome")], 'mapping_I_rand200.csv', row.names = FALSE)

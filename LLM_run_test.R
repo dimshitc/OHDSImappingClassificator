@@ -176,14 +176,27 @@ Output Format:
 Provide your response in a single JSON object. Do not include any text outside of the JSON.
 JSON
 {
-  \"label\": \"equal\" or \"uphill\" or \"downhill\" or \"up&downhill\" or \"incorrect\"
+  \"label\": \"equal\" or \"uphill\" or \"downhill\" or \"up&downhill\" or \"incorrect\",
+  \"confidence\": \"high\" or \"moderate\" or \"low\"
 }
+
+Confidence definitions:
+- high: classification is clear-cut; no meaningful alternative label is plausible.
+- moderate: classification is likely correct but there are aspects that could be argued differently.
+- low: borderline case; the classification required a judgment call and a different label is plausible.
 "
 client$set_system_prompt(systemPrompt)
 
 prompt <-
   "Source: %s
   Target: %s"
+
+# Adversarial re-check prompt: includes prior label to force explicit reconsideration
+promptAdversarial <-
+  "Source: %s
+  Target: %s
+  A previous classification assigned the label '%s' with %s confidence.
+  Carefully reconsider. Apply all rules strictly and return your final label and confidence."
 
 
 ## ----------------------------
@@ -196,18 +209,31 @@ call_llm <- function(prompt, model = "o3") {
     client$chat_structured(
       prompt,
       echo = "none",
-      type = type_object(label = type_string())
+      type = type_object(label = type_string(), confidence = type_string())
     ),
     error = function(e) {
       if (interactive()) {
         message("LLM error: ", e$message)
       }
-      list(label = 'LLM error')   # <- return same structure
+      list(label = 'LLM error', confidence = NA_character_)   # <- return same structure
     }
   )
 
+  allowed <- c("equal", "uphill", "downhill", "incorrect", "up&downhill")
+  label <- out$label
+  if (!label %in% allowed) {
+    if (interactive()) message("Unexpected LLM label '", label, "' — defaulting to 'incorrect'")
+    label <- "incorrect"
+  }
+  allowed_confidence <- c("high", "moderate", "low")
+  confidence <- out$confidence %||% NA_character_
+  if (!is.na(confidence) && !confidence %in% allowed_confidence) {
+    if (interactive()) message("Unexpected confidence '", confidence, "' — setting to NA")
+    confidence <- NA_character_
+  }
   list(
-    outcome = out$label,
+    outcome = label,
+    confidence = confidence,
     cost = client$get_cost() %||% 0
   )
 }
@@ -221,6 +247,45 @@ call_llm <- function(prompt, model = "o3") {
 # )
 
 ## ----------------------------
+## 4) Shared helper: derive mappingCons / mappingInc from mapping02
+## ----------------------------
+derive_cons_inc <- function(mapping02) {
+  concept_flags <- mapping02 %>%
+    group_by(concept_code) %>%
+    summarise(
+      n_distinct_valid = n_distinct(outcome[!is.na(outcome) &
+                                              outcome != "skipped" &
+                                              outcome != "incorrect"]),
+      any_equal    = any(outcome == "equal",     na.rm = TRUE),
+      any_incorrect = any(outcome == "incorrect", na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    mutate(is_cons = (n_distinct_valid == 1) | any_equal)
+
+  mappingCons <- mapping02 %>%
+    filter(outcome != "skipped") %>%
+    inner_join(concept_flags %>% filter(is_cons), by = "concept_code") %>%
+    group_by(concept_code) %>%
+    arrange(desc(if_concept_name), .by_group = TRUE) %>%
+    slice(1) %>%
+    mutate(outcome = ifelse(any_equal, "equal", outcome)) %>%
+    ungroup() %>%
+    select(-n_distinct_valid, -any_equal, -any_incorrect, -is_cons)
+
+  mappingInc <- mapping02 %>%
+    anti_join(concept_flags %>% filter(is_cons) %>% select(concept_code),
+              by = "concept_code") %>%
+    inner_join(concept_flags %>% select(concept_code, n_distinct_valid, any_incorrect),
+               by = "concept_code") %>%
+    group_by(concept_code) %>%
+    filter(n_distinct_valid > 1 | (n_distinct_valid == 0 & any_incorrect)) %>%
+    ungroup() %>%
+    select(-n_distinct_valid, -any_incorrect)
+
+  list(mappingCons = mappingCons, mappingInc = mappingInc)
+}
+
+## ----------------------------
 ## 5) Main function
 ## ----------------------------
 classify_mappings <- function(
@@ -228,8 +293,9 @@ classify_mappings <- function(
     promptTemplate = prompt,
     model_primary = "o3",
     verbose = TRUE,
-    drop_words = default_drop_words(),   # <--- NEW: configure the “prepositions/stopwords” here
-    use_llm = TRUE              # NEW: turn LLM on/off
+    drop_words = default_drop_words(),
+    use_llm = TRUE,
+    include_code = FALSE  # if TRUE, prepend concept_code to source in prompt
 ) {
   required <- c("concept_code", "source_norm_final", "target_concept_name", "if_concept_name")
   missing_cols <- setdiff(required, names(mapping02))
@@ -238,9 +304,11 @@ classify_mappings <- function(
   }
 
   mapping02$outcome <- NA_character_
-  mapping02$decision_method <- NA_character_  # NEW
+  mapping02$confidence <- NA_character_
+  mapping02$decision_method <- NA_character_
   total_cost <- 0
   skip_concept <- NA_character_
+  llm_cache <- list()  # cache: avoid duplicate LLM calls for identical (src, tgt) pairs
 
   for (i in seq_len(nrow(mapping02))) {
     current_code <- mapping02$concept_code[i]
@@ -260,7 +328,8 @@ classify_mappings <- function(
     ## ----------------------------
     if (equal_by_token_multiset(src, tgt, drop_words = drop_words)) {
       mapping02$outcome[i] <- "equal"
-      mapping02$decision_method[i] <- "text_match"  # NEW
+      mapping02$confidence[i] <- "high"
+      mapping02$decision_method[i] <- "text_match"
       skip_concept <- current_code
       if (verbose) {
         message(sprintf(
@@ -275,17 +344,26 @@ classify_mappings <- function(
     # If LLM is disabled, stop here (no classification for non-matches)
     if (!isTRUE(use_llm)) {
       mapping02$outcome[i] <- NA_character_
+      mapping02$confidence[i] <- NA_character_
       mapping02$decision_method[i] <- "no_match"
       next
     }
 
 
-    ## Otherwise: call LLM
-    prompt <- sprintf(promptTemplate, src, tgt)
-    res <- call_llm(prompt, model_primary)
-
+    ## Otherwise: call LLM (with cache)
+    src_label <- if (isTRUE(include_code)) sprintf("%s: %s", mapping02$concept_code[i], src) else src
+    cache_key <- paste(src, tgt, sep = "|||")
+    if (!is.null(llm_cache[[cache_key]])) {
+      res <- llm_cache[[cache_key]]
+      mapping02$decision_method[i] <- "LLM (cached)"
+    } else {
+      prompt_str <- sprintf(promptTemplate, src_label, tgt)
+      res <- call_llm(prompt_str, model_primary)
+      llm_cache[[cache_key]] <- res
+      mapping02$decision_method[i] <- "LLM"
+    }
     mapping02$outcome[i] <- res$outcome
-    mapping02$decision_method[i] <- "LLM"  # NEW
+    mapping02$confidence[i] <- res$confidence
     total_cost <- total_cost + (res$cost %||% 0)
 
     if (res$outcome == "equal") {
@@ -294,90 +372,170 @@ classify_mappings <- function(
     }
   }
 
-  concept_flags <- mapping02 %>%
-    group_by(concept_code) %>%
-    summarise(
-      n_distinct_valid = n_distinct(outcome[!is.na(outcome) &
-                                              outcome != "skipped" &
-                                              outcome != "incorrect"]),
-      any_equal = any(outcome == "equal", na.rm = TRUE),
-      any_incorrect = any(outcome == "incorrect", na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    mutate(
-      is_cons = (n_distinct_valid == 1) | any_equal
-    )
-
-  mappingCons <- mapping02 %>%
-    # optional safety: ensure skipped never gets into outputs
-    filter(outcome != "skipped") %>%
-    inner_join(concept_flags %>% filter(is_cons), by = "concept_code") %>%
-    group_by(concept_code) %>%
-    # pick the preferred row (if_concept_name == 1); tie-breaker keeps first row deterministically
-    arrange(desc(if_concept_name), .by_group = TRUE) %>%
-    slice(1) %>%
-    # override outcome if ANY equal existed in that concept_code
-    mutate(
-      outcome = ifelse(any_equal, "equal", outcome)
-      #, decision_method = ifelse(any_equal & outcome == "equal" & decision_method != "text_match" & decision_method != "LLM",
-      #                        decision_method, decision_method)
-    ) %>%
-    ungroup() %>%
-    # concept_flags columns are not needed in final export (optional)
-    select(-n_distinct_valid, -any_equal, -any_incorrect, -is_cons)
-
-  mappingInc <- mapping02 %>%
-    anti_join(concept_flags %>% filter(is_cons) %>% select(concept_code),
-              by = "concept_code") %>%
-    inner_join(concept_flags %>% select(concept_code, n_distinct_valid, any_incorrect),
-               by = "concept_code") %>%
-    group_by(concept_code) %>%
-    filter(
-      n_distinct_valid > 1 |
-        (n_distinct_valid == 0 & any_incorrect)
-    ) %>%
-    ungroup() %>%
-    select(-n_distinct_valid, -any_incorrect)
-  #
-  # mappingNA <- mapping02 %>%
-  #   group_by(concept_code) %>%
-  #   summarise(
-  #     all_na = all(is.na(outcome)),
-  #     .groups = "drop"
-  #   ) %>%
-  #   filter(all_na) %>%
-  #   select(concept_code) %>%
-  #   inner_join(mapping02, by = "concept_code") %>%
-  #   filter(if_concept_name == 1) %>%
-  #   ungroup()
+  derived <- derive_cons_inc(mapping02)
 
   list(
-    mapping02 = mapping02,
-    mappingCons = mappingCons,
-    mappingInc = mappingInc,
-    # mappingNA = mappingNA,
-    total_cost = total_cost
+    mapping02   = mapping02,
+    mappingCons = derived$mappingCons,
+    mappingInc  = derived$mappingInc,
+    total_cost  = total_cost
+  )
+}
+
+## ----------------------------
+## 6) Validation pass: re-check low/moderate confidence LLM rows
+## ----------------------------
+validate_uncertain <- function(
+    results,
+    promptTemplate             = prompt,
+    promptAdversarialTemplate  = promptAdversarial,
+    model                      = "o3",
+    uncertain_confidence       = c("low", "moderate"),
+    verbose                    = TRUE,
+    include_code               = FALSE
+) {
+  mapping02  <- results$mapping02
+  total_cost <- results$total_cost
+
+  # Per-row audit columns (NA for rows not sent to validation)
+  mapping02$outcome_step1    <- NA_character_
+  mapping02$confidence_step1 <- NA_character_
+  mapping02$outcome_step2    <- NA_character_
+  mapping02$confidence_step2 <- NA_character_
+  mapping02$outcome_step3    <- NA_character_
+  mapping02$confidence_step3 <- NA_character_
+
+  eligible_idx <- which(
+    mapping02$confidence   %in% uncertain_confidence &
+    mapping02$decision_method %in% c("LLM", "LLM (cached)")
+  )
+
+  if (length(eligible_idx) == 0) {
+    if (verbose) message("validate_uncertain: no low/moderate confidence LLM rows — nothing to do.")
+    return(results)
+  }
+  if (verbose) message(sprintf("validate_uncertain: re-checking %d row(s)...", length(eligible_idx)))
+
+  conf_rank  <- c("low" = 1L, "moderate" = 2L, "high" = 3L)
+  val_cache  <- list()
+  mapping02$outcome_step1[eligible_idx]    <- mapping02$outcome[eligible_idx]
+  mapping02$confidence_step1[eligible_idx] <- mapping02$confidence[eligible_idx]
+
+  for (i in eligible_idx) {
+    src    <- mapping02$source_norm_final[i]
+    tgt    <- mapping02$target_concept_name[i]
+    label1 <- mapping02$outcome[i]
+    conf1  <- mapping02$confidence[i]
+    src_label <- if (isTRUE(include_code)) sprintf("%s: %s", mapping02$concept_code[i], src) else src
+
+    ## Call 2 — adversarial re-check
+    key2 <- paste("adv", src, tgt, label1, conf1, sep = "|||")
+    if (!is.null(val_cache[[key2]])) {
+      res2 <- val_cache[[key2]]
+    } else {
+      prompt2 <- sprintf(promptAdversarialTemplate, src_label, tgt, label1, conf1)
+      res2    <- call_llm(prompt2, model)
+      val_cache[[key2]] <- res2
+      total_cost <- total_cost + (res2$cost %||% 0)
+    }
+    label2 <- res2$outcome
+    conf2  <- res2$confidence
+    mapping02$outcome_step2[i]    <- label2
+    mapping02$confidence_step2[i] <- conf2
+
+    if (label1 == label2) {
+      ## Agreement — keep label, upgrade to the highest confidence of the two
+      best_conf <- names(which.max(conf_rank[c(conf1, conf2)]))
+      mapping02$confidence[i]     <- best_conf
+      mapping02$decision_method[i] <- "LLM (validated)"
+      if (verbose) message(sprintf(
+        "Row %d validated — '%s' confirmed (conf %s -> %s)", i, label1, conf1, best_conf
+      ))
+    } else {
+      ## Disagreement — tiebreaker: neutral prompt (call 3)
+      key3 <- paste("tb", src, tgt, sep = "|||")
+      if (!is.null(val_cache[[key3]])) {
+        res3 <- val_cache[[key3]]
+      } else {
+        prompt3    <- sprintf(promptTemplate, src_label, tgt)
+        res3       <- call_llm(prompt3, model)
+        val_cache[[key3]] <- res3
+        total_cost <- total_cost + (res3$cost %||% 0)
+      }
+      label3 <- res3$outcome
+      mapping02$outcome_step3[i]    <- label3
+      mapping02$confidence_step3[i] <- res3$confidence
+
+      votes       <- c(label1, label2, label3)
+      vote_counts <- table(votes)
+      top_count   <- max(vote_counts)
+
+      if (top_count >= 2) {
+        winner <- names(which.max(vote_counts))
+        winner_confs <- c(
+          if (label1 == winner) conf1         else NULL,
+          if (label2 == winner) conf2         else NULL,
+          if (label3 == winner) res3$confidence else NULL
+        )
+        best_conf <- names(which.max(conf_rank[winner_confs]))
+        mapping02$outcome[i]        <- winner
+        mapping02$confidence[i]     <- best_conf
+        mapping02$decision_method[i] <- "LLM (tiebreak)"
+        if (verbose) message(sprintf(
+          "Row %d tiebreak [%s] -> '%s' (conf: %s)",
+          i, paste(votes, collapse = ", "), winner, best_conf
+        ))
+      } else {
+        ## All 3 differ — flag for manual review, keep original label
+        mapping02$decision_method[i] <- "needs_review"
+        if (verbose) message(sprintf(
+          "Row %d — all 3 calls differ [%s], flagged needs_review",
+          i, paste(votes, collapse = ", ")
+        ))
+      }
+    }
+  }
+
+  derived <- derive_cons_inc(mapping02)
+  list(
+    mapping02   = mapping02,
+    mappingCons = derived$mappingCons,
+    mappingInc  = derived$mappingInc,
+    total_cost  = total_cost
   )
 }
 
 ## ============================================================
 ## RUN
 ## ============================================================
+projName <- "3G"
 
-results <- classify_mappings(mapping02, model_primary = "o3", verbose = TRUE)
-#results <- classify_mappings(mapping02, use_llm = FALSE, verbose = TRUE) # run without LLM
-mapping02   <- results$mapping02
-mappingCons <- results$mappingCons
-mappingInc  <- results$mappingInc
-mappingNA <-results$mappingNA
+g_codes      <- read.csv("results/dif3GH.csv") %>%
+  filter(grepl("^G", concept_code)) %>%
+  pull(concept_code) %>%
+  unique()
+mapping02_run <- mapping02 %>% filter(concept_code %in% g_codes)
+
+results <- classify_mappings(mapping02_run, model_primary = "o3", verbose = TRUE)
+#results <- classify_mappings(mapping02_run, model_primary = "o3", include_code = TRUE, verbose = TRUE) # with ICD code in prompt
+#results <- classify_mappings(mapping02_run, use_llm = FALSE, verbose = TRUE) # run without LLM
+results <- validate_uncertain(results, verbose = TRUE)
+mapping02_run <- results$mapping02
+mappingCons   <- results$mappingCons
+mappingInc    <- results$mappingInc
 results$total_cost
 
-  View(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")])
-View(mappingInc[, c("concept_code", "orig_source_name","source_norm_final", "target_concept_name", "outcome", "decision_method")])
+view_cols <- c("concept_code", "orig_source_name", "source_name", "source_norm_final",
+               "target_concept_name",
+               "outcome_step1", "confidence_step1",
+               "outcome_step2", "confidence_step2",
+               "outcome_step3", "confidence_step3",
+               "outcome", "confidence", "decision_method")
 
-write.csv(mappingCons[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
-          "mappingGH_Consv2.csv", row.names = FALSE)
-write.csv(mappingInc[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
-          "mappingCDGH_Incv2.csv", row.names = FALSE)
-#write.csv(mappingNA[, c("concept_code", "orig_source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
+View(mappingCons[, view_cols])
+View(mappingInc[,  view_cols])
+
+write.csv(mappingCons[, view_cols], sprintf("results/mapping_%s_Cons.csv", projName), row.names = FALSE)
+write.csv(mappingInc[,  view_cols], sprintf("results/mapping_%s_Inc.csv",  projName), row.names = FALSE)
+#write.csv(mappingNA[, c("concept_code", "orig_source_name", "source_name", "source_norm_final", "target_concept_name", "outcome", "decision_method")],
 #         "mappingCDnoLLM_NA.csv", row.names = FALSE)

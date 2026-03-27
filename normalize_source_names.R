@@ -92,17 +92,16 @@ call_llm_normalize <- function(orig_source_name, model = "GPT-4o") {
 ## ============================================================
 make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TRUE) {
 
-  # require concept_id + orig_source_name per your ask
-  required <- c("concept_id", "orig_source_name")
+  required <- c("concept_id", "source_name")
   missing_cols <- setdiff(required, names(mapping02))
   if (length(missing_cols) > 0) {
     stop("mapping02 is missing required columns: ", paste(missing_cols, collapse = ", "))
   }
 
   norm_df <- mapping02 %>%
-    distinct(concept_id, orig_source_name) %>%
+    distinct(concept_id, source_name) %>%
     mutate(
-      needs_norm = needs_norm_pattern(orig_source_name),
+      needs_norm = needs_norm_pattern(source_name),
       source_norm = NA_character_,
       norm_cost = 0
     )
@@ -118,7 +117,7 @@ make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TR
 
   for (k in idx) {
     if (verbose) message(sprintf("Normalizing [%d/%d] concept_id=%s", k, nrow(norm_df), norm_df$concept_id[k]))
-    res <- call_llm_normalize(norm_df$orig_source_name[k], model = model_normalization)
+    res <- call_llm_normalize(norm_df$source_name[k], model = model_normalization)
     norm_df$source_norm[k] <- res$normalized
     norm_df$norm_cost[k] <- res$cost %||% 0
     total_cost <- total_cost + (res$cost %||% 0)
@@ -141,13 +140,13 @@ norm_df <- make_norm_df(mapping02, model_normalization = "GPT-4o", verbose = TRU
 mapping02_joined <- mapping02 %>%
   left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
   mutate(
-    source_norm_final = coalesce(source_norm, orig_source_name)
+    source_norm_final = coalesce(source_norm, source_name)
   )
 
 mapping02 <- mapping02 %>%
   left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
   mutate(
-    source_norm_final = coalesce(source_norm, orig_source_name)
+    source_norm_final = coalesce(source_norm, source_name)
   )
 
 ## Inspect:
@@ -157,7 +156,7 @@ mapping02 <- mapping02 %>%
 ## Optional: total normalization cost
 attr(norm_df, "total_cost")
 
-#View(mapping02[, c("concept_code","orig_source_name","source_norm_final" )])
+#View(mapping02[, c("concept_code", "orig_source_name", "source_name", "source_norm_final")])
 
 #test result
 #library(dplyr)
