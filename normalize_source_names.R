@@ -127,55 +127,19 @@ make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TR
   norm_df
 }
 
-norm_df <- make_norm_df(mapping02, model_normalization = "GPT-4o", verbose = TRUE)
-
-## Inspect:
-# View(norm_df)
-# sum(norm_df$needs_norm, na.rm = TRUE)
-# head(norm_df %>% filter(needs_norm), 20)
-
 ## ============================================================
-## STEP 2: Join back + coalesce(source_norm, orig_source_name)
+## STEP 1+2 combined: normalize and join back
 ## ============================================================
-mapping02_joined <- mapping02 %>%
-  left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
-  mutate(
-    source_norm_final = coalesce(source_norm, source_name)
-  )
+normalize_source_names <- function(mapping02, model_normalization = "GPT-4o", verbose = TRUE) {
+  norm_df <- make_norm_df(mapping02, model_normalization = model_normalization, verbose = verbose)
 
-mapping02 <- mapping02 %>%
-  left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
-  mutate(
-    source_norm_final = coalesce(source_norm, source_name)
-  )
+  result <- mapping02 %>%
+    left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
+    mutate(source_norm_final = coalesce(source_norm, source_name))
 
-## Inspect:
-# View(mapping02_joined)
-# head(mapping02_joined %>% select(concept_id, orig_source_name, source_norm, source_norm_final), 50)
-
-## Optional: total normalization cost
-attr(norm_df, "total_cost")
-
-#View(mapping02[, c("concept_code", "orig_source_name", "source_name", "source_norm_final")])
-
-#test result
-#library(dplyr)
-
-#res <-mapping02 %>%
-#  distinct(orig_source_name, source_norm_final)
-
-#reset mapping02
-mapping02<- (mapping02_joined)
-
-#normNamesGH <-mapping02
-
-# library(dplyr)
-# library(stringr)
-#
-# testOR<-mapping02 %>%
-#   filter(
-#     str_detect(orig_source_name, regex("\\s*or\\s", ignore_case = TRUE)),
-#     str_detect(source_norm_final, regex("\\s*or\\s", ignore_case = TRUE))
-#   ) %>%
-#   select(orig_source_name, source_norm_final)
+  if (verbose) {
+    message(sprintf("Normalization cost: $%.4f", attr(norm_df, "total_cost") %||% 0))
+  }
+  result
+}
 

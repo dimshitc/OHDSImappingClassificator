@@ -508,7 +508,8 @@ validate_uncertain <- function(
 ## ============================================================
 ## RUN
 ## ============================================================
-projName <- "3G"
+projName         <- "3G"
+includeSourceCode <- FALSE  # TRUE: prepend ICD10CM code to source term in LLM prompt
 
 g_codes      <- read.csv("results/dif3GH.csv") %>%
   filter(grepl("^G", concept_code)) %>%
@@ -516,10 +517,9 @@ g_codes      <- read.csv("results/dif3GH.csv") %>%
   unique()
 mapping02_run <- mapping02 %>% filter(concept_code %in% g_codes)
 
-results <- classify_mappings(mapping02_run, model_primary = "o3", verbose = TRUE)
-#results <- classify_mappings(mapping02_run, model_primary = "o3", include_code = TRUE, verbose = TRUE) # with ICD code in prompt
+results <- classify_mappings(mapping02_run, model_primary = "o3", include_code = includeSourceCode, verbose = TRUE)
 #results <- classify_mappings(mapping02_run, use_llm = FALSE, verbose = TRUE) # run without LLM
-results <- validate_uncertain(results, verbose = TRUE)
+results <- validate_uncertain(results, include_code = includeSourceCode, verbose = TRUE)
 mapping02_run <- results$mapping02
 mappingCons   <- results$mappingCons
 mappingInc    <- results$mappingInc

@@ -1,0 +1,49 @@
+METHODS
+
+We developed an automated pipeline to classify the semantic relationship between
+existing ICD-10-CM source concepts and their candidate SNOMED CT target mappings.
+The pipeline comprised four sequential stages.
+
+First, candidate mappings were retrieved from a Databricks-hosted vocabulary
+database. For each ICD-10-CM source concept, the mapped SNOMED CT target concepts
+were fetched alongside their English-language synonyms, prioritising canonical
+concept names over synonyms in the ranking.
+
+Second, source concept names were pre-processed to remove non-specific modifiers
+that are artefacts of ICD-10-CM coding conventions rather than clinically
+meaningful distinctions. Source names containing terms such as "unspecified",
+"NOS", "NEC", "other", or "uncomplicated" were identified by pattern matching and
+submitted to a large language model (GPT-4o) for normalization. The model was
+instructed to strip non-informative qualifiers while preserving all clinically
+meaningful attributes (body site, laterality, severity, acuity, etiology, and
+named subtypes). Names without such modifiers were passed through unchanged.
+
+Third, each source–target pair was classified using a rule-based pre-check
+followed by LLM-based classification. Pairs whose normalized source and target
+names were token-identical after stop-word removal and hyphen normalization were
+assigned the label "equal" with high confidence without an LLM call. All
+remaining pairs were sent to an Azure OpenAI o3 model with a structured output
+schema. The model assigned one of five relationship labels: equal (same clinical
+condition), uphill (target more general), downhill (target more specific),
+up&downhill (target simultaneously more general and more specific), or incorrect
+(different clinical conditions). A confidence level (high, moderate, or low) was
+returned alongside each label. To avoid redundant calls, results were cached by
+source–target pair; once a source concept was labelled "equal", all remaining
+candidate targets for that concept were skipped.
+
+Fourth, all pairs assigned low or moderate confidence in stage three underwent a
+multi-step validation. An adversarial re-check (call 2) presented the prior label
+and confidence to the same model and asked it to reconsider strictly. If both
+calls agreed, the label was retained and confidence was upgraded to the higher of
+the two values. If they disagreed, a neutral tiebreaker call (call 3) was issued
+using the original prompt. The final label was determined by majority vote across
+the three calls; if all three differed, the pair was flagged for manual review.
+Final classifications were recorded with decision-method provenance
+(text_match, LLM, LLM (cached), LLM (validated), LLM (tiebreak), needs_review)
+and per-step audit columns capturing the individual call outcomes and confidence
+levels.
+
+Finally, classified mappings were partitioned into a consistent set
+(mappingCons), containing concepts for which all non-incorrect targets were in
+agreement or at least one target was labelled "equal", and an inconsistent set
+(mappingInc), containing concepts with conflicting target labels.
