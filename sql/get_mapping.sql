@@ -67,7 +67,7 @@ select
      and not (
            -- keep "and" when name contains both/combined (genuine AND concept)
            -- exception: H26.06 (Combined forms of infantile and juvenile cataract)
-           (lower(concept_name) rlike 'both|combined' and concept_code not like 'H26.06%')
+           (lower(concept_name) rlike 'both|combined|mixed' and concept_code not like 'H26.06%' and concept_code not in ('T50.A2','42.5'))
         or concept_code in ('J35.03','N70.03','N70.13','N70.93','N83.33','N83.53','T40.71','T67.01','T83.59')
         or lower(concept_name) like '%heart and chronic kidney%'
      )
