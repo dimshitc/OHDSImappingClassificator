@@ -1,0 +1,50 @@
+concept_id_1,target_concept_id,concept_name,target_concept_name,predicate
+1553766,618681,Acute embolism and thrombosis of right peroneal vein,Acute deep venous thrombosis of right peroneal vein,narrowMatch
+1567879,4209571,Postprocedural hemorrhage of the spleen following a procedure,Splenic hemorrhage,broadMatch
+1568090,4182210,"Unspecified dementia, unspecified severity",Dementia,exactMatch
+1569476,42537251,Nasal polyp,Polyp of nasal cavity and/or nasal sinus,broadMatch
+1572015,438259,Umbilical hemorrhage of newborn,Umbilical hemorrhage after birth,exactMatch
+1572055,4027702,Congenital lens malformations,Congenital anomaly of lens,exactMatch
+1572120,77373,Congenital deformities of hip,Congenital deformity of hip joint,narrowMatch
+1572186,4262562,Abnormalities of heart beat,Abnormal heart beat,exactMatch
+1572249,4024716,Dysphasia and aphasia,"Aphasia, agnosia, dyslexia AND/OR apraxia",broadMatch
+1572266,44784134,Systemic inflammatory response syndrome (SIRS) of non-infectious origin,Non-infectious systemic inflammatory response syndrome,exactMatch
+1572283,75650,Proteinuria,Proteinuria,exactMatch
+1572360,4243161,Open wound of cheek and temporomandibular area,Open wound of head,broadMatch
+1572665,317713,Injury of intercostal blood vessels,Injury of blood vessels of thorax,broadMatch
+1572685,4133990,Unspecified injury of bronchus,Injury of bronchus,exactMatch
+1572934,4133610,Unspecified fracture of upper end of humerus,Fracture of upper end of humerus,exactMatch
+1574091,4134336,Fracture of unspecified tarsal bone(s),Fracture of tarsal bone,exactMatch
+1574259,4094822,Foreign body in other parts of respiratory tract,Foreign body in respiratory tract,exactMatch
+1574368,3657564,Burn of unspecified degree of wrist and hand,Burn of wrist and hand,exactMatch
+1574545,44784606,Corrosion of cornea and conjunctival sac,Burn of cornea and conjunctival sac,broadMatch
+1575278,4147859,Infection and inflammatory reaction due to internal joint prosthesis,Infection and inflammatory reaction due to internal orthopedic fixation device,broadMatch
+35205480,441781,Gastrointestinal tularemia,Tularemia,broadMatch
+35206248,4095749,Malignant neoplasm of endometrium,Malignant neoplasm of endometrium of corpus uteri,narrowMatch
+35207645,4301373,Rheumatic mitral stenosis with insufficiency,Rheumatic mitral stenosis with regurgitation,exactMatch
+35209278,443611,"Chronic kidney disease, stage 5",Chronic kidney disease stage 5,exactMatch
+37200332,760925,"Carpal tunnel syndrome, bilateral upper limbs",Bilateral carpal tunnel syndrome,exactMatch
+37201112,380834,"Other coma, without documented Glasgow coma scale score, or with partial score reported, 24 hours or more after hospital admission",Coma,broadMatch
+44823472,441413,Other ill-defined and unknown causes of morbidity and mortality,Death of unknown cause,narrowMatch
+44825829,4220292,Psychomotor deficit,Impaired psychomotor performance,exactMatch
+44827777,320115,Mitral valve insufficiency and aortic valve stenosis,Mitral insufficiency and aortic stenosis,exactMatch
+44827910,197607,Excessive or frequent menstruation,Excessive and frequent menstruation,narrowMatch
+44828968,321041,Mitral valve stenosis and aortic valve insufficiency,Mitral stenosis and aortic insufficiency,exactMatch
+45534326,4060429,"Diseases of the respiratory system complicating pregnancy, second trimester","Disease of the respiratory system complicating pregnancy, childbirth and/or the puerperium",broadMatch
+45561948,4143857,Type 1 diabetes mellitus with diabetic amyotrophy,Lumbosacral radiculoplexus neuropathy due to type 1 diabetes mellitus,exactMatch
+45563192,36715504,"Protozoal diseases complicating pregnancy, unspecified trimester",Protozoal disease complicating pregnancy childbirth and the puerperium,broadMatch
+45582445,42538946,"Pre-existing secondary hypertension complicating pregnancy, second trimester",Hypertension complicating pregnancy,exactMatch
+45595795,37017431,Type 1 diabetes mellitus with diabetic polyneuropathy,Polyneuropathy due to type 1 diabetes mellitus,exactMatch
+45595843,43530666,"Unspecified dementia, unspecified severity, with behavioral disturbance",Dementia with behavioral disturbance,exactMatch
+45605221,46270037,Acute hepatitis C with hepatic coma,Hepatic coma due to acute hepatitis C,exactMatch
+8690,4194889,"Unspecified enthesopathy, lower limb, excluding foot",Enthesopathy of lower limb,broadMatch
+9724,607432,"Lead-induced chronic gout, unspecified elbow",Chronic gout caused by lead,broadMatch
+9770,46270464,"Chronic gout due to renal impairment, right elbow",Gout of elbow due to renal impairment,exactMatch
+45595597,372241,Other Creutzfeldt-Jakob disease,Creutzfeldt-Jakob disease,exactMatch
+1567339,372547,Mosquito-borne viral encephalitis,Viral encephalitis,broadMatch
+35205669,377793,Urban rabies,Rabies,broadMatch
+45595591,37116425,Gonococcal infection of other musculoskeletal tissue,Infection of musculoskeletal system caused by Neisseria gonorrhoeae,broadMatch
+35205691,434860,Lymphocytic choriomeningitis,Meningitis caused by lymphocytic choriomeningitis virus,exactMatch
+1567318,434872,Trichomoniasis,Infection by Trichomonas,exactMatch
+45600433,4141757,Arthritis due to Lyme disease,Lyme arthritis,exactMatch
+35205698,440022,Dengue fever [classical dengue],Dengue,broadMatch

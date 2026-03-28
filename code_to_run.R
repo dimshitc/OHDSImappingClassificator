@@ -65,17 +65,30 @@ mappingCons   <- results$mappingCons
 mappingInc    <- results$mappingInc
 message(sprintf("Total LLM cost: $%.4f", results$total_cost))
 
+out_dir <- file.path("results", proj_name)
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+
+## Full audit columns
 view_cols <- c(
   "concept_code", "orig_source_name", "source_name", "source_norm_final",
-  "target_concept_name",
+  "target_concept_code", "target_concept_name",
   "outcome_step1", "confidence_step1",
   "outcome_step2", "confidence_step2",
   "outcome_step3", "confidence_step3",
   "outcome", "confidence", "decision_method"
 )
 
+## Slim columns (one source name, final result only)
+slim_cols <- c(
+  "concept_code", "orig_source_name",
+  "target_concept_code", "target_concept_name",
+  "outcome", "confidence", "decision_method"
+)
+
 View(mappingCons[, view_cols])
 View(mappingInc[,  view_cols])
 
-write.csv(mappingCons[, view_cols], sprintf("results/mapping_%s_Cons.csv", proj_name), row.names = FALSE)
-write.csv(mappingInc[,  view_cols], sprintf("results/mapping_%s_Inc.csv",  proj_name), row.names = FALSE)
+write.csv(mappingCons[, view_cols], file.path(out_dir, "mappingCons.csv"),      row.names = FALSE)
+write.csv(mappingInc[,  view_cols], file.path(out_dir, "mappingInc.csv"),       row.names = FALSE)
+write.csv(mappingCons[, slim_cols], file.path(out_dir, "mappingCons_slim.csv"), row.names = FALSE)
+write.csv(mappingInc[,  slim_cols], file.path(out_dir, "mappingInc_slim.csv"),  row.names = FALSE)
