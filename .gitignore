@@ -2,4 +2,34 @@
 .Rhistory
 .RData
 .Ruserdata
-connect_details.R
+
+
+# personal/test configs — not part of the public interface
+*_test.R
+# output files
+results/
+
+# lock files and Office temp files
+.~lock.*
+~$*
+
+# Word/presentation documents (keep in local folder only)
+*.docx
+*.rtf
+
+# old dev scripts (not part of the public interface)
+chat_gpt_adviced.R
+clear_run.R
+first_run.R
+LLM_run.R
+LLM_run_test.R
+mapping_cons.R
+research.R
+response_indiv_string.R
+run_3o.R
+errorReportSql.txt
+abstract_methods.txt
+poster_methods_bullets.txt
+old_prompt.txt
+pipeline_prompts.rtf
+poster/

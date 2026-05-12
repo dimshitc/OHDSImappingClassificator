@@ -60,13 +60,16 @@ Original concept name:
 }
 
 ## ----------------------------
-## 2) LLM normalization call (GPT-4o)
+## 2) LLM normalization call (ellmer)
 ## ----------------------------
-call_llm_normalize <- function(orig_source_name, model = "GPT-4o") {
+call_llm_normalize <- function(orig_source_name, client, model = "o3") {
   prompt <- sprintf(normalization_prompt_template(), orig_source_name)
 
+  client$set_turns(list())
+  client$set_system_prompt("You are a clinical terminology expert. Follow the task instructions precisely.")
+
   resp <- tryCatch(
-    Helios::getLlmResponse(prompt = prompt, model = model),
+    client$chat(prompt, echo = "none"),
     error = function(e) {
       message("LLM normalization ERROR for: ", orig_source_name)
       message("  -> ", conditionMessage(e))
@@ -83,14 +86,14 @@ call_llm_normalize <- function(orig_source_name, model = "GPT-4o") {
 
   list(
     normalized = norm,
-    cost = attr(resp, "cost") %||% 0
+    cost       = client$get_cost() %||% 0
   )
 }
 
 ## ============================================================
 ## STEP 1: Create norm_df (distinct concept_id + name; LLM only if pattern)
 ## ============================================================
-make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TRUE) {
+make_norm_df <- function(mapping02, client, model_normalization = "o3", verbose = TRUE) {
 
   required <- c("concept_id", "source_name")
   missing_cols <- setdiff(required, names(mapping02))
@@ -117,7 +120,7 @@ make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TR
 
   for (k in idx) {
     if (verbose) message(sprintf("Normalizing [%d/%d] concept_id=%s", k, nrow(norm_df), norm_df$concept_id[k]))
-    res <- call_llm_normalize(norm_df$source_name[k], model = model_normalization)
+    res <- call_llm_normalize(norm_df$source_name[k], client = client, model = model_normalization)
     norm_df$source_norm[k] <- res$normalized
     norm_df$norm_cost[k] <- res$cost %||% 0
     total_cost <- total_cost + (res$cost %||% 0)
@@ -130,8 +133,8 @@ make_norm_df <- function(mapping02, model_normalization = "GPT-4o", verbose = TR
 ## ============================================================
 ## STEP 1+2 combined: normalize and join back
 ## ============================================================
-normalize_source_names <- function(mapping02, model_normalization = "GPT-4o", verbose = TRUE) {
-  norm_df <- make_norm_df(mapping02, model_normalization = model_normalization, verbose = verbose)
+normalize_source_names <- function(mapping02, client, model_normalization = "o3", verbose = TRUE) {
+  norm_df <- make_norm_df(mapping02, client = client, model_normalization = model_normalization, verbose = verbose)
 
   result <- mapping02 %>%
     left_join(norm_df %>% select(concept_id, source_norm), by = "concept_id") %>%
